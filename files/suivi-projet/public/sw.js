@@ -12,9 +12,9 @@
    ⚠️ Incrémente VERSION quand des assets (CSS/polices/icônes) changent, pour
       forcer le renouvellement du cache.
    ========================================================================= */
-const VERSION = "v7";
+const VERSION = "v8";
 const CACHE = "suivi-" + VERSION;
-const CORE = ["./", "./suivi.html", "./styles.css", "./styles-studio.css", "./styles-mariage.css", "./fonts.css", "./fonts-mariage.css", "./logo-prismae.svg"];
+const CORE = ["./", "./suivi.html", "./styles.css", "./styles-studio.css", "./styles-mariage.css", "./fonts.css", "./fonts-mariage.css", "./logo-prismae.png"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();

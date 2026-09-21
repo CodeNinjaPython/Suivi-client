@@ -837,7 +837,10 @@
             const key = "viewed_" + token;
             if (sessionStorage.getItem(key)) return;
             sessionStorage.setItem(key, "1");
-            sb.rpc("register_project_view", { token, ua: navigator.userAgent });
+            // .then() obligatoire : le "builder" de supabase-js est paresseux, il
+            // n'envoie la requête qu'au moment où on la consomme. Sans lui, l'appel
+            // ne part jamais (c'est ce qui a fait que rien n'a été compté).
+            sb.rpc("register_project_view", { token, ua: navigator.userAgent }).then(() => {}, () => {});
         } catch (_) {}
     }
 
@@ -846,7 +849,8 @@
     // la page reste en vie, l'appel a le temps de partir.
     function registerDeliveryClick() {
         try {
-            sb.rpc("register_delivery_click", { token: currentToken, ua: navigator.userAgent });
+            // .then() obligatoire (builder paresseux, voir registerView).
+            sb.rpc("register_delivery_click", { token: currentToken, ua: navigator.userAgent }).then(() => {}, () => {});
         } catch (_) {}
     }
 

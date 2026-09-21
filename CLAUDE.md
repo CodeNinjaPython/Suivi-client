@@ -21,7 +21,7 @@ files/suivi-projet/
 ├─ schema.sql             ← schéma complet (fresh install)
 ├─ supabase/
 │  ├─ NOTIFICATIONS.md                     ← mise en place emails (Brevo) + §6 domaine
-│  ├─ migration-securite-historique.sql    ← À APPLIQUER sur la base live
+│  ├─ migration-*.sql                      ← migrations (toutes appliquées en live)
 │  └─ functions/notify/index.ts            ← Edge Function email (Brevo)
 ├─ tailwind.config.cjs / tailwind.studio.config.cjs
 └─ public/                ← racine servie par Vercel
@@ -63,12 +63,12 @@ files/suivi-projet/
   vers `suivi-mariage.html` si `style = mariage`. Le style Mariage reprend la charte du
   site de mariage (fond ivoire, or, polices Pretty Dahlia / Copperplate Gothic / LEMON MILK).
 
-## Migration en attente
-`supabase/migration-clics-livraison.sql` doit être exécutée sur la base live (SQL Editor
-→ Run) : compteur + journal des ouvertures du lien de livraison (`delivery_click_count`,
-table `delivery_clicks`, RPC `register_delivery_click`). Sans elle les clics ne sont pas
-comptés et l'admin masque ces compteurs.
+## Migrations
+Aucune migration en attente (vérifié le 2026-09-21 sur la base live) :
+- `supabase/migration-securite-historique.sql` (RLS durcie + `step_history`) : appliquée.
+- `supabase/migration-clics-livraison.sql` (compteur + journal des ouvertures du lien de
+  livraison : `delivery_click_count`, table `delivery_clicks`, RPC
+  `register_delivery_click`) : appliquée.
 
-`supabase/migration-securite-historique.sql` (RLS durcie + `step_history`) est **déjà
-appliquée** sur la base live (vérifié : `is_admin()` et les policies sont en place).
-Voir aussi `files/suivi-projet/CLAUDE.md` pour le détail complet.
+Pour une nouvelle migration : l'écrire dans `supabase/`, rejouable, et écrire le front
+pour qu'il tienne avant son application. Voir aussi `files/suivi-projet/CLAUDE.md`.

@@ -192,17 +192,15 @@ dossier `site/`, Next.js) : sombre bleu-nuit, accent bleu électrique, premium e
 - [x] **PWA installable** : service worker (`public/sw.js`) — cache de la coquille, données
       réseau (jamais périmées), navigations réseau-d'abord.
 - [x] **RLS durcie** (`is_admin()` par email) + **historique des étapes** (`step_history` +
-      trigger, affiché dans l'admin) — appliquer `supabase/migration-securite-historique.sql`.
+      trigger, affiché dans l'admin) — `supabase/migration-securite-historique.sql` appliquée.
+- [x] **Compteurs de suivi** : consultations de la page client et **ouvertures du lien de
+      livraison** — `supabase/migration-clics-livraison.sql` appliquée (2026-09-21).
 - [x] **Déployé** sur Vercel (`suivi-client.vercel.app`) + analytics sans cookie.
 
 ### À faire / pistes
-1. **Appliquer la migration** `supabase/migration-clics-livraison.sql` sur la base live
-   (SQL Editor → Run). Sans elle, les clics sur le lien de livraison ne sont pas comptés :
-   les pages client appellent une RPC qui n'existe pas encore (échec silencieux) et l'admin
-   masque les compteurs de livraison.
-2. **Délivrabilité email** : l'envoi part d'un Gmail vérifié via Brevo (sans domaine) → risque
+1. **Délivrabilité email** : l'envoi part d'un Gmail vérifié via Brevo (sans domaine) → risque
    de spam. Vérifier un **domaine** (SPF/DKIM) pour fiabiliser (voir NOTIFICATIONS.md §6).
-3. (Option) **Blocage strict serveur** de la page client (aujourd'hui : porte email côté
+2. (Option) **Blocage strict serveur** de la page client (aujourd'hui : porte email côté
    client + capture ; le lien à token donne toujours techniquement accès aux données).
 
 ### Infos projet Supabase

@@ -56,6 +56,10 @@ files/suivi-projet/
   - `suivi_email_<token>` : email déjà saisi sur cet appareil (ne pas redemander).
   - `sc_admin_until` : posé par `admin.html` (activité admin, 30 min) → fait sauter la
     porte pour l'admin sur les liens client.
+- **supabase-js est paresseux** : `sb.rpc(...)` / `sb.from(...)` n'envoient la requête
+  qu'au moment où on la consomme. Un appel « fire-and-forget » sans `await` ni
+  `.then()` ne part **jamais**, en silence. C'est ce qui a fait que les vues n'ont
+  rien enregistré de juin à septembre 2026.
 - **Admin** : session en `sessionStorage` (déconnexion à la fermeture) + auto-logout
   30 min d'inactivité. Login Supabase Auth (email/mot de passe).
 - **Trois styles** commutés par projet (`style` = `prismae` | `studio` | `mariage`) :

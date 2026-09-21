@@ -29,6 +29,8 @@ create table projects (
   archived      boolean not null default false,    -- projet archivé (masqué de la liste active)
   view_count    int not null default 0,            -- nb de consultations du lien client
   last_viewed_at timestamptz,                       -- dernière consultation
+  delivery_click_count int not null default 0,      -- nb d'ouvertures du lien de livraison
+  last_delivery_click_at timestamptz,               -- dernière ouverture du lien de livraison
   created_at    timestamptz default now(),
   updated_at    timestamptz default now()
 );
@@ -124,6 +126,38 @@ end;
 $$;
 
 grant execute on function register_project_view to anon;
+
+-- Journal des ouvertures du lien de livraison (une ligne par clic du client)
+create table if not exists delivery_clicks (
+  id          bigint generated always as identity primary key,
+  project_id  uuid references projects(id) on delete cascade,
+  clicked_at  timestamptz not null default now(),
+  user_agent  text
+);
+create index if not exists delivery_clicks_project_idx
+  on delivery_clicks (project_id, clicked_at desc);
+alter table delivery_clicks enable row level security;
+-- Seul l'admin lit le journal ; le client n'y accède pas.
+create policy "admin lit les clics livraison" on delivery_clicks for select
+  using (is_admin());
+
+-- Compteur + journal. Anti-abus : 1 enregistrement max / 15 s par projet.
+create or replace function register_delivery_click(token text, ua text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare pid uuid; last timestamptz;
+begin
+  select id, last_delivery_click_at into pid, last from projects where public_token = token;
+  if pid is null then return; end if;
+  if last is not null and last > now() - interval '15 seconds' then return; end if;  -- throttle
+  update projects
+     set delivery_click_count = coalesce(delivery_click_count, 0) + 1,
+         last_delivery_click_at = now()
+   where id = pid;
+  insert into delivery_clicks (project_id, user_agent) values (pid, left(ua, 400));
+end;
+$$;
+
+grant execute on function register_delivery_click to anon;
 
 -- =====================================================================
 -- Historique des étapes : une ligne à chaque changement de current_step.

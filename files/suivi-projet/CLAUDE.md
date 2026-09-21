@@ -99,11 +99,18 @@ Table `projects` :
 | archived         | boolean     | projet archivé (masqué de la liste active)              |
 | view_count       | int         | nb de consultations du lien client                      |
 | last_viewed_at   | timestamptz | dernière consultation du lien                           |
+| delivery_click_count | int     | nb d'ouvertures du lien de livraison par le client       |
+| last_delivery_click_at | timestamptz | dernière ouverture du lien de livraison            |
 | created_at       | timestamptz |                                                         |
 | updated_at       | timestamptz |                                                         |
 
 Table `project_views` : journal des consultations (une ligne par ouverture du lien client :
 `project_id`, `viewed_at`, `user_agent`). Lue par l'admin uniquement.
+
+Table `delivery_clicks` : journal des ouvertures du lien de livraison (`project_id`,
+`clicked_at`, `user_agent`). Lue par l'admin uniquement. Une consultation est comptée
+une fois par session navigateur ; un clic de livraison est compté à chaque clic
+(doublons à moins de 15 s ignorés côté base).
 
 Table `step_history` : historique des changements d'étape (`project_id`, `step_index`,
 `step_name`, `changed_at`), alimentée par un trigger `on_project_update`. Lue par l'admin.
@@ -124,7 +131,9 @@ Table `step_history` : historique des changements d'étape (`project_id`, `step_
   - `get_project_by_token(token)` → champs publics de son projet (+ `has_email`, sans l'exposer) ;
   - `set_client_email(token, email)` → enregistre l'email (anti-abus : n'écrase pas un
     email existant, format validé, projet actif uniquement) ;
-  - `register_project_view(token, ua)` → compteur + journal de consultation (throttle 15 s).
+  - `register_project_view(token, ua)` → compteur + journal de consultation (throttle 15 s) ;
+  - `register_delivery_click(token, ua)` → compteur + journal d'ouverture du lien de
+    livraison (throttle 15 s).
 
 ---
 
@@ -175,7 +184,8 @@ dossier `site/`, Next.js) : sombre bleu-nuit, accent bleu électrique, premium e
       création (modèles de workflow) ; détail avec édition complète, « étape suivante/précédente »
       horodatée, note, livraison estimée, `delivered` + `delivery_url`, style ; **archivage**,
       **duplication**, **suppression** ; **lien + QR code** (copie + PNG) ; **export CSV** ;
-      **journal des consultations** par client.
+      **journal des consultations** par client ; **compteur d'ouvertures du lien de
+      livraison** (compteurs visibles dès la liste, journal dans la fiche).
 - [x] **Notifications email** (Brevo) via Edge Function + Database Webhook ; email responsive,
       accent par style, bouton « avis Google » à la livraison. Voir `supabase/NOTIFICATIONS.md`.
 - [x] **Build Tailwind local** (sortie du CDN) + polices auto-hébergées. **PWA** + Open Graph.
@@ -186,8 +196,10 @@ dossier `site/`, Next.js) : sombre bleu-nuit, accent bleu électrique, premium e
 - [x] **Déployé** sur Vercel (`suivi-client.vercel.app`) + analytics sans cookie.
 
 ### À faire / pistes
-1. **Appliquer la migration** `supabase/migration-securite-historique.sql` sur la base live
-   (⚠️ y renseigner le bon email admin avant, sinon tu te bloques l'accès à `admin.html`).
+1. **Appliquer la migration** `supabase/migration-clics-livraison.sql` sur la base live
+   (SQL Editor → Run). Sans elle, les clics sur le lien de livraison ne sont pas comptés :
+   les pages client appellent une RPC qui n'existe pas encore (échec silencieux) et l'admin
+   masque les compteurs de livraison.
 2. **Délivrabilité email** : l'envoi part d'un Gmail vérifié via Brevo (sans domaine) → risque
    de spam. Vérifier un **domaine** (SPF/DKIM) pour fiabiliser (voir NOTIFICATIONS.md §6).
 3. (Option) **Blocage strict serveur** de la page client (aujourd'hui : porte email côté

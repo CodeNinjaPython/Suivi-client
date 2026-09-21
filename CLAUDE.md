@@ -64,6 +64,11 @@ files/suivi-projet/
   site de mariage (fond ivoire, or, polices Pretty Dahlia / Copperplate Gothic / LEMON MILK).
 
 ## Migration en attente
-`supabase/migration-securite-historique.sql` doit être exécutée sur la base live
-(après avoir mis le bon email dans `is_admin()`), sinon RLS durcie + `step_history`
-inactifs. Voir aussi `files/suivi-projet/CLAUDE.md` pour le détail complet.
+`supabase/migration-clics-livraison.sql` doit être exécutée sur la base live (SQL Editor
+→ Run) : compteur + journal des ouvertures du lien de livraison (`delivery_click_count`,
+table `delivery_clicks`, RPC `register_delivery_click`). Sans elle les clics ne sont pas
+comptés et l'admin masque ces compteurs.
+
+`supabase/migration-securite-historique.sql` (RLS durcie + `step_history`) est **déjà
+appliquée** sur la base live (vérifié : `is_admin()` et les policies sont en place).
+Voir aussi `files/suivi-projet/CLAUDE.md` pour le détail complet.

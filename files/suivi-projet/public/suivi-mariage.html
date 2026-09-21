@@ -723,6 +723,8 @@
         if (p.delivery_url) {
             const a = document.getElementById("deliveryLink");
             a.href = p.delivery_url;
+            // onclick (et non addEventListener) : si render() repasse, on ne compte pas deux fois.
+            a.onclick = registerDeliveryClick;
             a.classList.remove("hidden");
             a.classList.add("flex");
         }
@@ -836,6 +838,15 @@
             if (sessionStorage.getItem(key)) return;
             sessionStorage.setItem(key, "1");
             sb.rpc("register_project_view", { token, ua: navigator.userAgent });
+        } catch (_) {}
+    }
+
+    // Comptabilise une ouverture du lien de livraison. Chaque clic compte (la base
+    // ignore les doublons à moins de 15 s). Le lien s'ouvre dans un nouvel onglet :
+    // la page reste en vie, l'appel a le temps de partir.
+    function registerDeliveryClick() {
+        try {
+            sb.rpc("register_delivery_click", { token: currentToken, ua: navigator.userAgent });
         } catch (_) {}
     }
 

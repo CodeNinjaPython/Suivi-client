@@ -484,7 +484,8 @@ Livraison</textarea>
       <aside class="sheet-col">
         <div id="d_shareBlock" class="rounded-xl border border-[rgba(244,241,236,0.08)] bg-bg-soft/60 p-4">
           <p class="lbl">Lien client</p>
-          <p id="d_views" class="mb-3 font-mono text-[11px] text-ink-muted"></p>
+          <p id="d_views" class="font-mono text-[11px] text-ink-muted"></p>
+          <p id="d_clicks" class="mb-3 font-mono text-[11px] text-ink-muted"></p>
           <div class="flex gap-2">
             <input id="d_link" class="field font-mono text-xs" readonly />
             <button id="d_copyBtn" type="button" class="btn-ghost shrink-0 text-sm">Copier</button>
@@ -509,6 +510,13 @@ Livraison</textarea>
           <summary>Journal des consultations</summary>
           <div class="sect-body">
             <div id="d_viewsLog" class="max-h-56 space-y-1 overflow-y-auto font-mono text-[11px] text-ink-soft"></div>
+          </div>
+        </details>
+
+        <details class="sect" id="d_clicksSect">
+          <summary>Journal du lien de livraison</summary>
+          <div class="sect-body">
+            <div id="d_clicksLog" class="max-h-56 space-y-1 overflow-y-auto font-mono text-[11px] text-ink-soft"></div>
           </div>
         </details>
       </aside>
@@ -861,11 +869,17 @@ function renderList() {
     // nom du client sert de titre, et ne se répète donc pas dans la ligne du dessous.
     const sansTitre = !(p.project_title || "").trim();
     const titre = sansTitre ? (p.client_name || "Projet sans titre") : p.project_title;
+    // Compteurs visibles dès la liste : on voit d'un coup d'œil qui regarde son
+    // suivi et qui a récupéré sa livraison, sans ouvrir chaque fiche.
+    const vues = p.view_count || 0;
+    const clics = p.delivery_click_count || 0;
     const meta = [
       sansTitre ? "" : p.client_name,
       p.project_type,
       p.event_date ? fmtDate(p.event_date) : "",
       p.style === "studio" ? "Or" : p.style === "mariage" ? "Mariage" : "Bleu",
+      vues > 0 ? vues + (vues > 1 ? " vues" : " vue") : "jamais consulté",
+      clics > 0 ? "livraison ouverte " + clics + " fois" : "",
       p.archived ? "Archivé" : "",
     ].filter(Boolean).map(escHtml).join(" · ") + staleBadge;
 
@@ -1041,6 +1055,18 @@ function renderDetailChamps() {
     ? `Consulté ${views} fois${p.last_viewed_at ? " · dernière le " + new Date(p.last_viewed_at).toLocaleDateString("fr-FR") : ""}`
     : "Pas encore consulté par le client";
 
+  // Ouvertures du lien de livraison. Tant que la migration « clics-livraison »
+  // n'est pas passée en base, la colonne n'existe pas : on n'affiche rien plutôt
+  // qu'un « jamais ouvert » qui serait faux.
+  const clicsInconnus = !("delivery_click_count" in p);
+  const clics = p.delivery_click_count || 0;
+  $("d_clicks").textContent =
+    clicsInconnus       ? ""
+    : !p.delivery_url   ? ""
+    : clics > 0         ? `Livraison ouverte ${clics} fois${p.last_delivery_click_at ? " · dernière le " + new Date(p.last_delivery_click_at).toLocaleDateString("fr-FR") : ""}`
+                        : "Lien de livraison jamais ouvert";
+  $("d_clicksSect").classList.toggle("hidden", clicsInconnus || !p.delivery_url);
+
   const link = clientLink(p.public_token);
   $("d_link").value = link;
   $("d_openLink").href = link;
@@ -1093,7 +1119,7 @@ $("d_showEstimated").addEventListener("change", refreshEstimatedHint);
 // Export CSV de tous les projets (compatible Excel : BOM + séparateurs)
 function csvCell(v) { return '"' + (v == null ? "" : String(v)).replace(/"/g, '""') + '"'; }
 $("exportBtn").addEventListener("click", () => {
-  const header = ["Titre","Client","Email","Type","Date évènement","Étape","Livré","Livraison estimée","Date montrée au client","Style","Archivé","Vues","Dernière vue","Lien client","Créé le"];
+  const header = ["Titre","Client","Email","Type","Date évènement","Étape","Livré","Livraison estimée","Date montrée au client","Style","Archivé","Vues","Dernière vue","Ouvertures livraison","Dernière ouverture livraison","Lien client","Créé le"];
   const rows = allProjects.map((p) => {
     const steps = Array.isArray(p.steps) ? p.steps : [];
     const stepName = p.delivered ? "Livré" : (steps[Math.min(p.current_step, steps.length - 1)] || "");
@@ -1103,6 +1129,7 @@ $("exportBtn").addEventListener("click", () => {
       p.estimated_delivery ? (p.show_estimated_delivery !== false ? "oui" : "non") : "",
       p.style,
       p.archived ? "oui" : "non", p.view_count ?? 0, p.last_viewed_at,
+      p.delivery_click_count ?? 0, p.last_delivery_click_at,
       clientLink(p.public_token), p.created_at,
     ].map(csvCell).join(",");
   });
@@ -1140,6 +1167,18 @@ async function loadViews(projectId) {
   box.innerHTML = data.map((v) => `<p>${fmtDateTime(v.viewed_at)} · ${deviceFromUA(v.user_agent)}</p>`).join("");
 }
 
+// Journal des ouvertures du lien de livraison (même lecture que les consultations)
+async function loadDeliveryClicks(projectId) {
+  const box = $("d_clicksLog");
+  box.innerHTML = `<p class="text-ink-muted">Chargement…</p>`;
+  const { data, error } = await sb.from("delivery_clicks")
+    .select("clicked_at,user_agent").eq("project_id", projectId)
+    .order("clicked_at", { ascending: false }).limit(30);
+  if (error) { box.innerHTML = `<p class="text-ink-muted">Indisponible (migration à lancer ?)</p>`; return; }
+  if (!data.length) { box.innerHTML = `<p class="text-ink-muted">Aucune ouverture enregistrée.</p>`; return; }
+  box.innerHTML = data.map((v) => `<p>${fmtDateTime(v.clicked_at)} · ${deviceFromUA(v.user_agent)}</p>`).join("");
+}
+
 // Historique des changements d'étape (alimenté par le trigger côté base)
 function escHtml(s) { return String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 async function loadStepHistory(projectId) {
@@ -1160,6 +1199,7 @@ function openDetail(p) {
   savedState = { current_step: p.current_step || 0, delivered: p.delivered === true };
   renderDetail();
   loadViews(p.id);
+  loadDeliveryClicks(p.id);
   loadStepHistory(p.id);
   $("d_saveStatus").classList.add("hidden");
   $("d_preset").value = "";

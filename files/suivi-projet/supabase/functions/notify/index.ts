@@ -393,7 +393,7 @@ ${t.fontFace ? `<style>${t.fontFace.replaceAll("{BASE}", SITE_URL)}</style>` : "
 
         ${justDelivered && reviewUrl ? `<tr><td style="padding:0 32px 30px;">
           ${divider(t)}
-          <p style="margin:20px 0 14px;font-family:${t.fontBody};font-size:14px;line-height:1.6;color:${t.body};">Votre film vous a plu&nbsp;? Votre avis nous aide énormément.</p>
+          <p style="margin:20px 0 14px;font-family:${t.fontBody};font-size:14px;line-height:1.6;color:${t.body};">${/photo/i.test(String(p.project_type || "") + " " + String(p.project_title || "")) && !/film|vid[ée]o/i.test(String(p.project_type || "") + " " + String(p.project_title || "")) ? "Vos photos vous ont plu" : "Votre film vous a plu"}&nbsp;? Votre avis nous aide énormément.</p>
           ${button(t, reviewUrl, "&#9733;&nbsp; Laisser un avis Google", true)}
         </td></tr>` : ""}
 

@@ -11,7 +11,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Jour J Studio" />
     <meta property="og:title" content="Suivi de votre projet" />
-    <meta property="og:description" content="Suivez l'avancement de votre film de mariage en temps réel." />
+    <meta property="og:description" content="Suivez l'avancement de votre projet de mariage en temps réel." />
     <meta property="og:url" content="https://suivi-client.vercel.app/suivi-mariage.html" />
     <meta property="og:image" content="https://suivi-client.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -568,10 +568,10 @@
             <!-- Colonne gauche : infos projet -->
             <div class="info">
                 <div>
-                    <p class="eyebrow"><span class="flare" aria-hidden="true">&#10022;</span>Suivi de votre film</p>
+                    <p class="eyebrow"><span class="flare" aria-hidden="true">&#10022;</span><span id="eyebrowTxt">Suivi de votre film</span></p>
                     <p id="coupleName" class="couple gold-text hidden"></p>
                     <p class="lede">
-                        Suivez l'avancement de votre film en temps réel. Chaque étape est mise à jour
+                        Suivez l'avancement de <span id="ledeObj">votre film</span> en temps réel. Chaque étape est mise à jour
                         par notre équipe à mesure qu'elle est validée.
                     </p>
                 </div>
@@ -698,6 +698,13 @@
         // Noms des mariés en script (comme sur le faire-part), si renseignés
         const couple = document.getElementById("coupleName");
         if (p.client_name) { couple.textContent = p.client_name; couple.classList.remove("hidden"); }
+
+        // Projet photo (et pas film) : on ne parle pas de « film » au client
+        const typeTxt = (p.project_type || "") + " " + (p.project_title || "");
+        if (/photo/i.test(typeTxt) && !/film|vid[ée]o/i.test(typeTxt)) {
+          document.getElementById("eyebrowTxt").textContent = "Suivi de vos photos";
+          document.getElementById("ledeObj").textContent = "vos photos";
+        }
 
         // Cartes métadonnées (uniquement celles renseignées)
         const cards = [];

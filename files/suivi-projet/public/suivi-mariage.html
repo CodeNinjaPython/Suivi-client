@@ -709,7 +709,7 @@
         // Cartes métadonnées (uniquement celles renseignées)
         const cards = [];
         // (les prénoms sont déjà le titre-foyer plus haut : pas de carte "Mariés" en doublon)
-        if (p.project_type)        cards.push(["Type de projet", p.project_type, false]);
+        // (pas de carte "Type de projet" : l'en-tête dit déjà « vos photos » / « votre film »)
         if (p.event_date)          cards.push(["Date du mariage", fmtDate(p.event_date), false]);
         // Date de livraison renseignée mais masquée au client : interrupteur dans
         // l'admin. `!== false` = si la base ignore la colonne, on affiche comme avant.

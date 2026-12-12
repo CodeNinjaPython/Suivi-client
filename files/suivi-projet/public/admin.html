@@ -240,6 +240,7 @@
         <button id="newProjectBtn" type="button" class="btn-or text-sm">+ Nouveau projet</button>
         <button id="exportBtn" type="button" class="btn-ghost text-sm">Export CSV</button>
         <button id="tourBtn" type="button" class="btn-ghost text-sm">Visite guidée</button>
+        <button id="noTrackBtn" type="button" class="btn-ghost text-sm" title="Tes propres ouvertures des liens client ne seront plus comptées depuis cet appareil (ce navigateur)"></button>
         <button id="logoutBtn" type="button" class="btn-ghost text-sm">Déconnexion</button>
       </div>
     </div>
@@ -782,6 +783,23 @@ $("pwForm").addEventListener("submit", async (e) => {
     if (btn) { btn.disabled = false; btn.textContent = label; btn.style.opacity = ""; }
   }
 });
+
+// ── Ne pas compter cet appareil ─────────────────────────────────────────────
+// Drapeau localStorage permanent "sc_no_track" : les pages client ne comptent ni
+// consultation ni clic de livraison depuis ce navigateur (ton iPhone, par ex.).
+// Propre au navigateur : Safari et l'app écran d'accueil ont chacun le leur.
+function noTrackOn() { try { return localStorage.getItem("sc_no_track") === "1"; } catch (_) { return false; } }
+function renderNoTrack() {
+  $("noTrackBtn").textContent = noTrackOn() ? "✓ Appareil non compté" : "Ne pas compter cet appareil";
+}
+$("noTrackBtn").addEventListener("click", () => {
+  try {
+    if (noTrackOn()) localStorage.removeItem("sc_no_track");
+    else localStorage.setItem("sc_no_track", "1");
+  } catch (_) {}
+  renderNoTrack();
+});
+renderNoTrack();
 
 $("logoutBtn").addEventListener("click", async () => {
   await sb.auth.signOut();

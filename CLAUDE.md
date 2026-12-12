@@ -56,6 +56,9 @@ files/suivi-projet/
   - `suivi_email_<token>` : email déjà saisi sur cet appareil (ne pas redemander).
   - `sc_admin_until` : posé par `admin.html` (activité admin, 30 min) → fait sauter la
     porte pour l'admin sur les liens client.
+  - `sc_no_track` = `"1"` : posé par le bouton « Ne pas compter cet appareil » de
+    `admin.html` (permanent, par navigateur) → les pages client n'enregistrent ni
+    consultation ni clic de livraison depuis cet appareil.
 - **supabase-js est paresseux** : `sb.rpc(...)` / `sb.from(...)` n'envoient la requête
   qu'au moment où on la consomme. Un appel « fire-and-forget » sans `await` ni
   `.then()` ne part **jamais**, en silence. C'est ce qui a fait que les vues n'ont

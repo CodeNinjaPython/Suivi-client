@@ -361,11 +361,14 @@
         loadProject();
     }
 
+    // Appareil exclu des stats (bouton « Ne pas compter cet appareil » de l'admin)
+    function noTrack() { try { return localStorage.getItem("sc_no_track") === "1"; } catch (_) { return false; } }
+
     // Comptabilise une consultation (une fois par session navigateur, fire-and-forget)
     function registerView(token) {
         try {
             const key = "viewed_" + token;
-            if (sessionStorage.getItem(key)) return;
+            if (noTrack() || sessionStorage.getItem(key)) return;
             sessionStorage.setItem(key, "1");
             // .then() obligatoire : le "builder" de supabase-js est paresseux, il
             // n'envoie la requête qu'au moment où on la consomme. Sans lui, l'appel
@@ -380,6 +383,7 @@
     function registerDeliveryClick() {
         try {
             // .then() obligatoire (builder paresseux, voir registerView).
+            if (noTrack()) return;
             sb.rpc("register_delivery_click", { token: currentToken, ua: navigator.userAgent }).then(() => {}, () => {});
         } catch (_) {}
     }
